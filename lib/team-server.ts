@@ -1,18 +1,18 @@
-import { env } from 'cloudflare:workers';
-import { getChatGPTUser, type ChatGPTUser } from '@/app/chatgpt-auth';
+import { getDB } from './db';
+import { getUser, type AppUser } from '@/app/auth';
 import { isManagement, isOwner } from './team-policy';
 
 export class AccessError extends Error { constructor(message: string, public status = 403) { super(message); } }
-export const teamDB = () => (env as unknown as { DB: D1Database }).DB;
+export const teamDB = () => getDB();
 
 export async function requireManager() {
-  const user = await getChatGPTUser();
+  const user = await getUser();
   if (!user) throw new AccessError('Please sign in.', 401);
   if (!isManagement(user.email)) throw new AccessError('Management access required.');
   return user;
 }
 
-export async function businessOwner(user: ChatGPTUser) {
+export async function businessOwner(user: AppUser) {
   const DB = teamDB();
   if (isOwner(user.email)) await DB.prepare('INSERT OR IGNORE INTO scaffold_team_settings (id,owner) VALUES (?,?)').bind('business', user.userId).run();
   const row = await DB.prepare('SELECT owner FROM scaffold_team_settings WHERE id=?').bind('business').first<{ owner: string }>();
@@ -21,7 +21,7 @@ export async function businessOwner(user: ChatGPTUser) {
 }
 
 export async function workforceAccess() {
-  const user = await getChatGPTUser();
+  const user = await getUser();
   if (!user) throw new AccessError('Please sign in.', 401);
   const owner = await businessOwner(user);
   const manager = isManagement(user.email);

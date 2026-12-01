@@ -1,9 +1,11 @@
-import { env } from 'cloudflare:workers';
+import { getDB } from '@/lib/db';
+import { getObject } from '@/lib/storage';
 import { requireManager, businessOwner, AccessError } from '@/lib/team-server';
 import { categories, units, owners, bases, listSchema } from '@/lib/components';
 import { Buffer } from 'node:buffer';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 300; // the AI call alone may take up to 150 s
 const string = { type: 'string' }, number = { type: ['number', 'null'] };
 const fields = {
   code: string, category: { type: 'string', enum: categories }, description: string, system: string, area: string,
@@ -18,7 +20,8 @@ export async function POST(req: Request) {
   try { const user = await requireManager(); owner = await businessOwner(user); }
   catch (e) { return Response.json({ error: e instanceof Error ? e.message : 'Access denied.' }, { status: e instanceof AccessError ? e.status : 503 }); }
   if (req.headers.get('origin') && req.headers.get('origin') !== new URL(req.url).origin) return Response.json({ error: 'Origin not allowed.' }, { status: 403 });
-  const { DB, BUCKET, OPENAI_API_KEY, OPENAI_MODEL } = env as unknown as { DB: D1Database; BUCKET: R2Bucket; OPENAI_API_KEY?: string; OPENAI_MODEL?: string };
+  const { OPENAI_API_KEY, OPENAI_MODEL } = process.env;
+  const DB = getDB();
   if (!OPENAI_API_KEY) return Response.json({ error: 'AI connection required. Automatic reading is not active. Uploaded files and manual component lists are available now.' }, { status: 503 });
   let id: string | undefined;
   try {
@@ -41,7 +44,7 @@ export async function POST(req: Request) {
     await DB.prepare('INSERT INTO scaffold_lists (id,owner,job,status,sources,data,created) VALUES (?,?,?,?,?,?,?)').bind(id, owner, body.job, 'Reading documents', JSON.stringify(docs.map(d => d.id)), JSON.stringify({ items: [], clarifications: [], exclusions: [], coverage: [] }), new Date().toISOString()).run();
     const content: any[] = [{ type: 'input_text', text: JSON.stringify({ job: job.name, client: job.client, address: job.address, scope: job.scope, documents: docs.map(d => ({ filename: d.name, revision: d.revision, kind: d.kind })) }) }];
     for (const doc of docs) {
-      const file = await BUCKET.get(doc.object_key);
+      const file = await getObject(doc.object_key);
       if (!file) throw new Error('A saved original is unavailable.');
       content.push({ type: 'input_file', filename: doc.name, file_data: 'data:application/pdf;base64,' + Buffer.from(await file.arrayBuffer()).toString('base64') });
     }

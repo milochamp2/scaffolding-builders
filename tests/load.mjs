@@ -22,6 +22,6 @@ export function load(file, mocks = {}) {
     if (local) return load(path.relative(root, local + (fs.existsSync(local + '.ts') ? '.ts' : '.tsx')), mocks);
     return nodeRequire(name);
   };
-  vm.runInNewContext(code, { exports, module: { exports }, require: req, Response, Request, URL, console, crypto, Buffer, setTimeout, clearTimeout, Date, Intl });
+  vm.runInNewContext(code, { exports, module: { exports }, require: req, process, Response, Request, URL, console, crypto, Buffer, setTimeout, clearTimeout, Date, Intl });
   return exports;
 }

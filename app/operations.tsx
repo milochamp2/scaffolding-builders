@@ -1,4 +1,5 @@
 'use client';
+import { uploadDocument } from '@/lib/upload-document';
 import { useEffect, useState, FormEvent } from 'react';
 import { stages, safetyChecks, closeoutChecks } from '@/lib/operations';
 import { variationWorkHold } from '@/lib/variations';
@@ -62,7 +63,7 @@ export default function Operations({ name }: { name: string }) {
   async function uploadPhoto(form: HTMLFormElement, revision: string) {
     const f = new FormData(form); f.set('kind', 'Survey & site photos'); f.set('job', job); f.set('revision', revision);
     setBusy(true); setError('');
-    try { const r = await fetch('/api/workspace', { method: 'POST', body: f }), v = await r.json() as { error?: string }; if (!r.ok) throw Error(v.error || 'Upload failed.'); await workspace(); form.reset(); setMessage('Photo saved. Select it in the form above.'); }
+    try { await uploadDocument(f); await workspace(); form.reset(); setMessage('Photo saved. Select it in the form above.'); }
     catch (e) { setError(e instanceof Error ? e.message : 'Photo could not be saved.'); } finally { setBusy(false); }
   }
   const fields = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); return new FormData(e.currentTarget); };

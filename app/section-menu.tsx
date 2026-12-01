@@ -1,6 +1,7 @@
 'use client';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { business } from '@/lib/business';
+import { SignOutButton } from '@clerk/nextjs';
 
 export function SectionDropdown({ label, value, items, onChange, disabled = false }: { label: string; value: string; items: { value: string; label: string }[]; onChange: (value: string) => void; disabled?: boolean }) {
   return <div className="section-dropdown"><span>{label}</span>
@@ -22,7 +23,7 @@ export default function SectionMenu({ name, current, onChoose }: { name: string;
   return <nav className="section-menu" aria-label="App sections">
     <div className="section-brand-row">
       <a href="/" className="scaf-brand"><span className="scaf-mark" aria-hidden="true">#</span><span>TASKVORO<small>{business.name.toUpperCase()}</small></span></a>
-      <div className="section-account"><span>{name}</span><a href="/signout-with-chatgpt?return_to=/">Sign out</a></div>
+      <div className="section-account"><span>{name}</span><SignOutButton redirectUrl="/sign-in"><a href="#" onClick={e => e.preventDefault()}>Sign out</a></SignOutButton></div>
     </div>
     <div className="section-grid">{groups.map(g => <SectionDropdown key={g.label} label={g.label} value={g.items.some(i => i.value === current) ? current : ''} items={g.items} onChange={choose} />)}</div>
   </nav>;

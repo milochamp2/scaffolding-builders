@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { env } from 'cloudflare:workers';
+import { getDB } from '@/lib/db';
 import { requireManager, businessOwner, AccessError } from '@/lib/team-server';
 import { variationSchema, variationWorkHold, variationSummary } from '@/lib/variations';
 import { completionReport } from '@/lib/reports';
@@ -19,7 +19,7 @@ async function context(req: Request) {
   const user = await requireManager();
   const owner = await businessOwner(user);
   if (req.method !== 'GET' && req.headers.get('origin') && req.headers.get('origin') !== new URL(req.url).origin) throw Error('Request origin is not allowed.');
-  const DB = (env as unknown as { DB: D1Database }).DB;
+  const DB = getDB();
   const job = new URL(req.url).searchParams.get('job');
   const jobInfo = job ? await DB.prepare('SELECT id,name,address FROM scaffold_jobs WHERE id=? AND owner=?').bind(job, owner).first<{ id: string; name: string; address: string }>() : null;
   if (!job || !jobInfo) throw Error('Select a saved job in your workspace.');
