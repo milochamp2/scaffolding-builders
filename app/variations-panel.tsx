@@ -1,5 +1,4 @@
 'use client';
-import { uploadDocument } from '@/lib/upload-document';
 import { useEffect, useState } from 'react';
 import { currentVariations, variationTypes, designOptions, type Variation } from '@/lib/variations';
 import type { JobEvent } from '@/lib/events';
@@ -22,7 +21,8 @@ export default function VariationsPanel({ job, onSaved }: { job: string; onSaved
     setBusy(true); setError('');
     try {
       const f = new FormData(); f.set('file', file); f.set('job', job); f.set('kind', 'Client documents'); f.set('revision', 'Variation written agreement');
-      const v = await uploadDocument(f);
+      const r = await fetch('/api/workspace', { method: 'POST', body: f }), v = await r.json() as { id: string; error?: string };
+      if (!r.ok) throw Error(v.error);
       setDraft(d => d ? { ...d, emailEvidence: v.id, emailConfirmed: false } : d);
     } catch (err) { setError(err instanceof Error ? err.message : 'Upload failed'); } finally { setBusy(false); }
   }

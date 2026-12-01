@@ -1,6 +1,6 @@
 # Scaffolding Builders — TASKVORO scaffolding workspace
 
-A web app for a scaffolding business that prices, supplies, erects, inspects, hires out and collects scaffold. It is a Next.js app hosted on Vercel (Clerk sign-in, Turso database, Vercel Blob storage) and is configured around the **TASKVORO Scaffolding Business Induction** pack (Victorian edition).
+A web app for a scaffolding business that prices, supplies, erects, inspects, hires out and collects scaffold. It is a Next.js app hosted on Render (Clerk sign-in, Turso database, documents on a persistent disk) and is configured around the **TASKVORO Scaffolding Business Induction** pack (Victorian edition).
 
 ## What the app covers
 
@@ -27,19 +27,19 @@ Management users see everything. Employees (enabled under Team → Employee acce
 2. `lib/business.ts` — business details, default rates, hired-in supplier and the reports recipient from the returned induction workbook. Unknown rates stay `null` and are asked for on each quote rather than guessed.
 3. Optional: set `OPENAI_API_KEY` (and `OPENAI_MODEL`) to enable drafting component lists from PDFs. Without it, everything else works manually.
 
-## Deploy on Vercel
+## Deploy on Render
 
-The app runs on Vercel with **Clerk** (sign-in), **Turso** (SQLite database) and **Vercel Blob** (private document storage). All variables are listed in `.env.example`.
+The app runs as a Node web service on Render with **Clerk** (sign-in), **Turso** (SQLite database) and a Render **persistent disk** for uploaded documents. `render.yaml` describes the service; all variables are listed in `.env.example`.
 
 1. **Clerk** — create an application at dashboard.clerk.com with email sign-in (add Google or Microsoft if wanted). Copy `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`. Access is decided by the user's *verified* primary email against `lib/team-policy.ts` and the in-app employee list.
-2. **Turso** — create a database (Vercel Marketplace → Turso, or `turso db create scaffolding`), note `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`, then apply the schema once from your machine:
+2. **Turso** — create a database at app.turso.tech, note its URL (`TURSO_DATABASE_URL`) and create a token (`TURSO_AUTH_TOKEN`). Apply the schema once, either by pasting `drizzle/0000_wild_cardiac.sql` into the Turso SQL shell or from your machine:
    ```sh
    TURSO_DATABASE_URL=... TURSO_AUTH_TOKEN=... pnpm db:migrate
    ```
-3. **Vercel project** — import the GitHub repo (framework is detected from `vercel.json`). Under Storage, create a **Blob** store and connect it to the project (this sets `BLOB_READ_WRITE_TOKEN`). Add the Clerk and Turso variables, then deploy.
+3. **Render** — New → **Blueprint** → choose this repo. Render reads `render.yaml`, asks for the Clerk, Turso and (optional) OpenAI values, and creates a Starter web service with a 1 GB disk at `/var/data`. Disks need a paid instance.
 4. The business owner (first email in `lib/team-policy.ts`) signs in first to initialise the shared workspace.
 
-Uploads go straight from the browser to Blob storage (up to 25 MB) and are then checked and recorded by the API, so they are not limited by Vercel's 4.5 MB request size. Files are stored privately and only served through the signed-in API.
+Uploaded files are saved on the disk under `STORAGE_DIR` and only served through the signed-in API. Render snapshots disks daily; a service with a disk runs as a single instance and has a few seconds of downtime on each deploy.
 
 ## Develop and check
 

@@ -1,5 +1,5 @@
 // Turso / libSQL connection with a small D1-style API (prepare → bind → first / all / run, and batch),
-// so the existing SQLite queries run unchanged on Vercel.
+// so the existing SQLite queries run unchanged on any Node host.
 import { createClient, type Client, type InStatement, type ResultSet } from '@libsql/client';
 
 type Value = string | number | bigint | boolean | null | ArrayBuffer | Uint8Array;

@@ -1,0 +1,28 @@
+# Render Blueprint: Render → New → Blueprint → pick this repo.
+services:
+  - type: web
+    name: scaffolding-builders
+    runtime: node
+    plan: starter # persistent disks need a paid instance
+    region: singapore # closest Render region to Australia
+    buildCommand: npx -y pnpm@11.25.0 install --frozen-lockfile && npx -y pnpm@11.25.0 run build
+    startCommand: npm start
+    disk:
+      name: documents
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: STORAGE_DIR
+        value: /var/data/documents
+      - key: NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false

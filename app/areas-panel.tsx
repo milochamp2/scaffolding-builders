@@ -1,5 +1,4 @@
 'use client';
-import { uploadDocument } from '@/lib/upload-document';
 import { useState } from 'react';
 import { allAreas, currentAreas, currentInspection, latestInspection, inspectionChecks, inspectionTypes, inspectionResults, roundingRules, type Area } from '@/lib/areas';
 import { hireDates } from '@/lib/hire';
@@ -32,7 +31,8 @@ export default function AreasPanel({ mode, job, events, documents, save, busy, r
     setUploading(true); setError('');
     try {
       const f = new FormData(form); f.set('job', job.id); f.set('kind', mode === 'Areas & design' ? 'Drawings / design' : 'Survey & site photos'); f.set('revision', mode === 'Areas & design' ? 'Design / configuration' : 'Inspection evidence');
-      await uploadDocument(f);
+      const r = await fetch('/api/workspace', { method: 'POST', body: f }), v = await r.json() as { error?: string };
+      if (!r.ok) throw Error(v.error || 'Upload failed');
       await refreshDocuments(); form.reset();
     } catch (e) { setError((e as Error).message); } finally { setUploading(false); }
   }

@@ -1,5 +1,4 @@
 'use client';
-import { uploadDocument } from '@/lib/upload-document';
 import { useEffect, useState, useRef, ReactNode } from 'react';
 import { FileText, FolderOpen, Plus, Upload, Download, ArrowLeft, Layers, Coins, ChevronRight, ClipboardList } from 'lucide-react';
 import { categories, categoryExamples, units, owners, bases, documentKinds, emptyItem, emptyList, priceItem, pickListCsv, csvText, rateKinds, type Item, type ComponentList, type Rate } from '@/lib/components';
@@ -66,7 +65,6 @@ export default function Workspace({ name }: { name: string }) {
     try { await action(); return true; } catch (e) { setError(e instanceof Error ? e.message : 'Something went wrong.'); return false; } finally { setBusy(false); }
   }
   async function post(body: unknown, url = '/api/workspace') {
-    if (body instanceof FormData) return uploadDocument(body);
     const response = await fetch(url, { method: 'POST', headers: body instanceof FormData ? {} : { 'Content-Type': 'application/json' }, body: body instanceof FormData ? body : JSON.stringify(body) });
     const result = await response.json() as { id: string; error?: string };
     if (!response.ok) throw new Error(result.error || 'Request failed');

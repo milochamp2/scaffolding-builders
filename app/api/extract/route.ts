@@ -5,7 +5,6 @@ import { categories, units, owners, bases, listSchema } from '@/lib/components';
 import { Buffer } from 'node:buffer';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 300; // the AI call alone may take up to 150 s
 const string = { type: 'string' }, number = { type: ['number', 'null'] };
 const fields = {
   code: string, category: { type: 'string', enum: categories }, description: string, system: string, area: string,
